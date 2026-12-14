@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vh-telefon-1.2.0';
+const CACHE_NAME = 'vh-telefon-1.2.1';
 const FILES = ["./vh-theme.css","./vh-logo.png",'./index.html','./manifest.json','./telefon.png','./telefon_clean_192.png','./telefon_clean_512.png'];
 self.addEventListener('install', e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(FILES))));
 self.addEventListener('message', e=>{if(e.data==='ACTIVATE') self.skipWaiting();});

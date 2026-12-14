@@ -354,12 +354,12 @@
       .card{min-height:215px}
     }
   </style>
-<link rel="stylesheet" href="vh-theme.css"></head>
+<link rel="stylesheet" href="vh-theme.css"><link rel="stylesheet" href="../vh-faelles/vh-header.css"><script src="../vh-faelles/vh-header.js"></script><style>.app.vh-integrated{max-width:none;padding-top:env(safe-area-inset-top);padding-left:0;padding-right:0}.vh-integrated .grid{padding-inline:12px}.vh-integrated > header{padding-top:0}.vh-integrated .vh-shared-header h1{white-space:normal}.vh-integrated .hint{margin:8px 12px}.vh-integrated .vh-shared-header button{min-width:0}</style></head>
 
 <body>
 <div class="app">
   <header>
-    <div class="titleLine">
+    <div id="sharedHeader"></div><div class="titleLine">
       <button type="button" class="vh-logo" id="hiddenAdminLogo" aria-label="Administration: tre tryk"><img src="vh-logo.png" alt="VH"></button>
       <h1>Min telefon</h1>
       <img src="telefon.png" alt="Telefon" class="titleLogo" id="helpVideoLogo">
@@ -372,10 +372,10 @@
 
 <div class="modalBackdrop" id="adminModal">
   <div class="modal">
-    <h2>Administrer kontakter</h2>
+    <h2>Administrer kontakter</h2><button type="button" class="lightBtn" id="sharedHelpBtn">Instruktionsvideo</button>
     <button class="mainBtn" id="newContactBtn">+ Opret ny person</button>
     <div id="adminList"></div>
-    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.1</p>
+    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.2</p>
     <button class="lightBtn" id="closeAdminBtn" style="width:100%;margin-top:14px;">Luk</button>
   </div>
 </div>
@@ -683,8 +683,8 @@
       contactGrid.innerHTML = `
         <div class="empty">
           <h2>Ingen kontakter endnu</h2>
-          <p>Tryk 3 gange på telefon logoet øverst til venstre, for at oprette dine kontakter.</p>
-          <p>Tryk 3 gange på telefon logoet øverst til højre, for at se instruktionsvideoen.</p>
+          <p>Tryk 3 gange på VH-logoet øverst til højre for at oprette dine kontakter.</p>
+          <p>Instruktionsvideoen findes i administrationen.</p>
         </div>
       `;
       return;
@@ -1002,6 +1002,15 @@
     }
   });
 
+  document.getElementById('sharedHelpBtn').onclick=()=>{adminModal.classList.remove('show');openVideo();};
+  if(window.VHHeader){
+    const embedded=window.parent!==window;
+    VHHeader.mount(document.getElementById('sharedHeader'),{title:'Telefon',logoUrl:'../vh-faelles/vh-logo.png',onAdmin:openAdmin,onBack:embedded?()=>window.parent.postMessage({type:'VH_BACK'},location.origin):undefined});
+    document.querySelector('.titleLine').hidden=true;
+    document.querySelector('.titleLine').style.display='none';
+    document.querySelector('.app').classList.add('vh-integrated');
+    if(embedded)window.parent.postMessage({type:'VH_HEADER_READY'},location.origin);
+  }
   closeAdminBtn.addEventListener("click", () => {
     adminModal.classList.remove("show");
   });

@@ -385,7 +385,7 @@
     <h2>Administrer kontakter</h2><button type="button" class="lightBtn" id="sharedHelpBtn">Instruktionsvideo</button>
     <button class="mainBtn" id="newContactBtn">+ Opret ny person</button>
     <div id="adminList"></div>
-    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.3</p>
+    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.4</p>
     <button class="lightBtn" id="closeAdminBtn" style="width:100%;margin-top:14px;">Luk</button>
   </div>
 </div>
@@ -728,7 +728,22 @@
           return;
         }
 
-        window.location.href = "tel:" + cleanPhone(contact.phone);
+        const phone = cleanPhone(contact.phone);
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isFully = typeof fully !== "undefined" ||
+                /Fully/i.test(navigator.userAgent);
+
+if (isAndroid && isFully) {
+    const link = document.createElement("a");
+    link.href = "intent:" + phone +
+        "#Intent;scheme=tel;action=android.intent.action.CALL;end";
+    link.target = "_top";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+} else {
+    window.location.href = "tel:" + phone;
+}
       });
 
       contactGrid.appendChild(card);

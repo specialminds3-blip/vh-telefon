@@ -382,10 +382,10 @@
 
 <div class="modalBackdrop" id="adminModal">
   <div class="modal">
-    <h2>Administrer kontakter</h2><button type="button" class="lightBtn" id="sharedHelpBtn">Instruktionsvideo</button>
+    <h2>Administrer kontakter</h2><button type="button" class="lightBtn" id="sharedHelpBtn" hidden>Instruktionsvideo</button>
     <button class="mainBtn" id="newContactBtn">+ Opret ny person</button>
     <div id="adminList"></div>
-    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.5</p>
+    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.6</p>
     <button class="lightBtn" id="closeAdminBtn" style="width:100%;margin-top:14px;">Luk</button>
   </div>
 </div>
@@ -456,7 +456,7 @@
     <h2>Instruktion</h2>
 
     <div class="videoBox">
-      <video id="instructionVideo" controls playsinline preload="metadata">
+      <video id="instructionVideo" controls playsinline preload="none">
         <source src="instruktion.mp4" type="video/mp4">
         Din browser kan ikke afspille videoen.
       </video>
@@ -480,6 +480,7 @@
 <script src="https://unpkg.com/cropperjs@1.6.2/dist/cropper.min.js"></script>
 
 <script>
+  const INSTRUCTION_VIDEO_ENABLED = false;
   const STORAGE_KEY = "virtuelTelefonKontakterV5";
 
   const contactGrid = document.getElementById("contactGrid");
@@ -694,7 +695,7 @@
         <div class="empty">
           <h2>Ingen kontakter endnu</h2>
           <p>Tryk 3 gange på VH-logoet øverst til højre for at oprette dine kontakter.</p>
-          <p>Instruktionsvideoen findes i administrationen.</p>
+          
         </div>
       `;
       return;
@@ -804,6 +805,7 @@ if (isAndroid) {
   }
 
   function openVideo(){
+    if (!INSTRUCTION_VIDEO_ENABLED) return;
     videoModal.classList.add("show");
 
     try{
@@ -1027,7 +1029,8 @@ if (isAndroid) {
     }
   });
 
-  document.getElementById('sharedHelpBtn').onclick=()=>{adminModal.classList.remove('show');openVideo();};
+  document.getElementById('sharedHelpBtn').hidden = !INSTRUCTION_VIDEO_ENABLED;
+  document.getElementById('sharedHelpBtn').onclick=()=>{if(!INSTRUCTION_VIDEO_ENABLED)return;adminModal.classList.remove('show');openVideo();};
   closeAdminBtn.addEventListener("click", () => {
     adminModal.classList.remove("show");
   });

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vh-telefon-1.2.3';
+const CACHE_NAME = 'vh-telefon-1.2.7';
 const SHARED = ["../vh-faelles/vh-header.css","../vh-faelles/vh-header.js","../vh-faelles/vh-logo.png"];
 const FILES = ["./vh-theme.css","./vh-logo.png",'./index.html','./manifest.json','./telefon.png','./telefon_clean_192.png','./telefon_clean_512.png'];
 self.addEventListener('install', e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(FILES).then(()=>Promise.all(SHARED.map(f=>c.add(f).catch(()=>{})))))));

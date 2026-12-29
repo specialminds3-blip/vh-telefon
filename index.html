@@ -248,6 +248,34 @@
       .card.favorite .portraitSpace{min-height:138px;}
     }
 
+    /* Exactly three contacts on a tablet: three distinct cards on one row.
+       A favorite uses the central column, with slightly more room for its photo. */
+    .grid.threeTablet{
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      grid-template-rows:minmax(0,1fr);
+      grid-auto-rows:auto;
+      gap:clamp(8px,1.8vw,16px);
+    }
+    .grid.threeTablet.hasFeatured{
+      grid-template-columns:minmax(0,1fr) minmax(0,1.26fr) minmax(0,1fr);
+    }
+    .grid.threeTablet .card{
+      grid-column:auto;
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:minmax(110px,1fr) auto;
+      min-height:224px;
+      gap:8px;
+      align-items:stretch;
+    }
+    .grid.threeTablet .card.favorite .portraitSpace{min-height:110px;}
+    .grid.threeTablet .card.favorite .contactDetails{align-self:stretch;gap:8px;}
+    .grid.threeTablet .card.favorite .name{font-size:clamp(19px,4.7vw,27px);}
+    .grid.threeTablet .card.favorite .tag{min-height:48px;font-size:clamp(17px,4.2vw,22px);}
+    .grid.threeTablet.hasFeatured .card:not(.featured) .avatar{width:min(92cqw,92cqh);}
+    .grid.threeTablet .card.featured{border-color:#4b8169;}
+    .grid.threeTablet .card.featured .name{font-size:clamp(20px,4.9vw,29px);}
+    .grid.threeTablet .card.featured .tag{min-height:52px;}
+
     .empty{
       grid-column:1 / -1;
       text-align:center;
@@ -522,7 +550,7 @@
     </div>
     <button class="mainBtn" id="newContactBtn">+ Opret ny person</button>
     <div id="adminList"></div>
-    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.10</p>
+    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.11</p>
     <button class="mainBtn" id="closeAdminBtn" style="width:100%;margin-top:14px;">Gem og afslut</button>
   </div>
 </div>
@@ -994,9 +1022,40 @@ document.getElementById('vhSaveView').onclick=()=>{
   });
   window.addEventListener("storage",e=>{if(e.key===DIAL_KEY||e.key===null)refreshDialSetting();});
 
+  function phoneUsesTabletLayout(){
+    // Same profile choice as the VH portal, including a manual override.
+    try{
+      const profile=JSON.parse(localStorage.getItem(VH_VIEW_PORTAL_KEY))?.deviceProfile;
+      if(profile==="tablet")return true;
+      if(profile==="phone")return false;
+    }catch{}
+    const ua=navigator.userAgent,touch=navigator.maxTouchPoints||0,w=screen.width,h=screen.height;
+    if(/iPad/i.test(ua)||(/Macintosh/i.test(ua)&&touch>1))return true;
+    if(/Android|iPhone|iPod/i.test(ua))return Math.min(w,h)>=600||(/Android/i.test(ua)&&!/Mobile/i.test(ua));
+    return touch>0&&matchMedia("(pointer:coarse)").matches&&Math.min(w,h)>=600;
+  }
+
+  function threeTabletLayout(){
+    // Preserve usable hit areas if a tablet is in an unusually narrow window.
+    return contacts.length===3&&phoneUsesTabletLayout()&&window.innerWidth>=480;
+  }
+
   function renderContacts(){
     contactGrid.innerHTML = "";
     contactGrid.classList.toggle("single", contacts.length === 1);
+    const threeTablet=threeTabletLayout();
+    const featured=threeTablet?contacts.find(c=>c.favorite):null;
+    contactGrid.classList.toggle("threeTablet",threeTablet);
+    contactGrid.classList.toggle("hasFeatured",!!featured);
+    let ordered=[...contacts];
+    if(threeTablet){
+      if(featured){
+        ordered=ordered.filter(c=>c!==featured);
+        ordered.splice(1,0,featured);
+      }
+    }else{
+      ordered.sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite));
+    }
 
     if(contacts.length === 0){
       contactGrid.innerHTML = `
@@ -1009,11 +1068,11 @@ document.getElementById('vhSaveView').onclick=()=>{
       return;
     }
 
-    [...contacts].sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite)).forEach(contact => {
+    ordered.forEach(contact => {
       const blocked = isBlocked(contact);
 
       const card = document.createElement("div");
-      card.className = contact.favorite ? "card favorite" : "card";
+      card.className = "card"+(contact.favorite?" favorite":"")+(featured===contact?" featured":"");
       card.setAttribute("role","button");
       card.tabIndex = 0;
       card.setAttribute("aria-label",contact.name + (blocked ? " – Lukket" : " – Ring"));
@@ -1369,6 +1428,11 @@ document.getElementById('vhSaveView').onclick=()=>{
   refreshDialSetting();
   renderContacts();
   setInterval(renderContacts, 15000);
+  function refreshContactLayout(){
+    if(contactGrid.classList.contains("threeTablet")!==threeTabletLayout())renderContacts();
+  }
+  window.addEventListener("resize",refreshContactLayout);
+  window.addEventListener("storage",e=>{if(e.key===VH_VIEW_PORTAL_KEY||e.key===null)refreshContactLayout()});
 
   // Updates only activate when the user explicitly accepts on the idle home screen.
   if ('serviceWorker' in navigator) {

@@ -522,8 +522,8 @@
     </div>
     <button class="mainBtn" id="newContactBtn">+ Opret ny person</button>
     <div id="adminList"></div>
-    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.8</p>
-    <button class="lightBtn" id="closeAdminBtn" style="width:100%;margin-top:14px;">Luk</button>
+    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.10</p>
+    <button class="mainBtn" id="closeAdminBtn" style="width:100%;margin-top:14px;">Gem og afslut</button>
   </div>
 </div>
 
@@ -564,7 +564,7 @@
     <label class="checkLine"><input type="checkbox" id="sharedAudioInput"> Brug denne besked til alle lukkede numre</label>
     <p id="sharedAudioHint" style="font-size:14px;color:var(--muted)"></p>
     <div class="btnRow">
-      <button class="mainBtn" id="saveBtn">Gem</button>
+      <button class="mainBtn" id="saveBtn">Gem person</button>
       <button class="lightBtn" id="cancelFormBtn">Annuller</button>
     </div>
   </div>
@@ -1108,6 +1108,13 @@ document.getElementById('vhSaveView').onclick=()=>{
     adminModal.classList.add("show");
   }
 
+  // Return to the existing administration session without resetting view settings.
+  function returnToContactAdmin(){
+    formModal.classList.remove("show");
+    renderAdminList();
+    adminModal.classList.add("show");
+  }
+
   function openVideo(){
     if (!INSTRUCTION_VIDEO_ENABLED) return;
     videoModal.classList.add("show");
@@ -1288,8 +1295,7 @@ document.getElementById('vhSaveView').onclick=()=>{
     saveContacts();
     if(audioChanged) await audioStore(newId,draftAudio ? "put" : "delete",draftAudio);
     renderContacts();
-    renderAdminList();
-    formModal.classList.remove("show");
+    returnToContactAdmin();
     }catch(e){
       contacts=JSON.parse(previousContacts);
       try{saveContacts();}catch(err){console.warn(err);}
@@ -1348,7 +1354,7 @@ document.getElementById('vhSaveView').onclick=()=>{
 
   cancelFormBtn.addEventListener("click", () => {
     ++formGeneration; stopAudio();
-    formModal.classList.remove("show");
+    returnToContactAdmin();
   });
 
   closeBlockedBtn.addEventListener("click", () => {

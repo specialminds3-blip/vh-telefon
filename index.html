@@ -492,7 +492,16 @@
 .dialPad #dialCall{grid-column:1/-1;background:#218447;color:#fff;font-size:22px;border:0}
 .dialPad button:disabled{opacity:.5;cursor:default}
 @media(max-height:520px) and (orientation:landscape){#dialPanel{justify-content:flex-start}.dialPad{max-width:440px;margin:0 auto}.dialPad button{min-height:38px;font-size:22px}#dialNumber{min-height:42px;font-size:22px}#dialToggle{min-height:40px;padding:6px}}
-</style></head>
+</style><style>
+#callConfirmModal .modal{background:#fff;color:#17231b;text-align:center;width:min(620px,94vw);}
+#callConfirmPortrait{width:min(180px,30dvh);height:min(180px,30dvh);border-radius:50%;overflow:hidden;margin:12px auto;background:#e1e9e3;display:grid;place-items:center;font-size:64px;font-weight:bold;}
+#callConfirmPortrait img{width:100%;height:100%;object-fit:cover;}
+#callConfirmModal h2{font-size:clamp(23px,4vw,36px);overflow-wrap:anywhere;}
+#callConfirmModal .confirmActions{display:flex;gap:12px;margin-top:18px;}
+#callConfirmModal button{flex:1;min-width:0;min-height:84px;border:0;border-radius:18px;color:white;font-size:clamp(20px,4vw,30px);font-weight:bold;}
+#callConfirmYes{background:#21883e;} #callConfirmNo{background:#c62828;}
+</style>
+</head>
 
 <body>
 <div class="app vh-integrated">
@@ -556,7 +565,7 @@
     </div>
     <button class="mainBtn" id="newContactBtn">+ Opret ny person</button>
     <div id="adminList"></div>
-    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.12</p>
+    <p style="text-align:center;color:var(--muted);font-size:12px">VH Telefon · 1.2.13</p>
     <button class="mainBtn" id="closeAdminBtn" style="width:100%;margin-top:14px;">Gem og afslut</button>
   </div>
 </div>
@@ -637,6 +646,16 @@
   </div>
 </div>
 
+<div class="modalBackdrop" id="callConfirmModal" role="dialog" aria-modal="true" aria-labelledby="callConfirmTitle">
+  <div class="modal">
+    <h2 id="callConfirmTitle"></h2>
+    <div id="callConfirmPortrait" aria-hidden="true"></div>
+    <div class="confirmActions">
+      <button type="button" id="callConfirmYes">☎ Ja, ring</button>
+      <button type="button" id="callConfirmNo">✕ Nej</button>
+    </div>
+  </div>
+</div>
 <div class="modalBackdrop" id="blockedModal">
   <div class="modal">
     <h2>Lukket</h2>
@@ -962,6 +981,74 @@ document.getElementById('vhSaveView').onclick=()=>{
     }
   }
 
+  const callConfirmModal = document.getElementById("callConfirmModal");
+  const callConfirmYes = document.getElementById("callConfirmYes");
+  const callConfirmNo = document.getElementById("callConfirmNo");
+  let confirmContact = null, confirmFocus = null, confirmSpeech = null;
+  function stopConfirmSpeech(){
+    try{
+      if(confirmSpeech === "native") window.fully.stopTextToSpeech();
+      else if(confirmSpeech === "browser") window.speechSynthesis.cancel();
+    }catch(e){}
+    confirmSpeech = null;
+  }
+  function closeCallConfirm(){
+    const contact = confirmContact;
+    confirmContact = null;
+    stopConfirmSpeech();
+    callConfirmModal.classList.remove("show");
+    if(confirmFocus?.isConnected) confirmFocus.focus({preventScroll:true});
+    confirmFocus = null;
+    return contact;
+  }
+  function showCallConfirm(contact, card){
+    if(confirmContact || document.hidden) return;
+    confirmContact = contact;
+    confirmFocus = card;
+    const title = "Vil du ringe til " + contact.name + "?";
+    document.getElementById("callConfirmTitle").textContent = title;
+    const portrait = document.getElementById("callConfirmPortrait");
+    portrait.textContent = contact.name.charAt(0).toUpperCase();
+    if(contact.image){
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = contact.image;
+      portrait.replaceChildren(img);
+    }
+    callConfirmModal.classList.add("show");
+    callConfirmNo.focus({preventScroll:true});
+    const message = title + " Tryk på den grønne knap for ja, og den røde knap for nej.";
+    try{
+      if(typeof window.fully?.textToSpeech === "function" && typeof window.fully?.stopTextToSpeech === "function"){
+        confirmSpeech = "native";
+        window.fully.textToSpeech(message,"da-DK");
+      }else if(window.speechSynthesis && window.SpeechSynthesisUtterance){
+        confirmSpeech = "browser";
+        const utterance = new SpeechSynthesisUtterance(message);
+        utterance.lang = "da-DK";
+        window.speechSynthesis.speak(utterance);
+      }
+    }catch(e){stopConfirmSpeech();}
+  }
+  callConfirmNo.addEventListener("click",closeCallConfirm);
+  callConfirmYes.addEventListener("click",()=>{
+    const contact = closeCallConfirm();
+    if(!contact) return;
+    if(isBlocked(contact)){showBlocked(contact);return;}
+    callPhone(cleanPhone(contact.phone));
+  });
+  document.addEventListener("keydown",event=>{
+    if(!confirmContact)return;
+    if(event.key === "Escape" || event.key === "BrowserBack"){
+      event.preventDefault(); closeCallConfirm();
+    }else if(event.key === "Tab"){
+      event.preventDefault();
+      (document.activeElement === callConfirmYes ? callConfirmNo : callConfirmYes).focus();
+    }
+  });
+  document.addEventListener("visibilitychange",()=>{if(document.hidden && confirmContact)closeCallConfirm();});
+  window.addEventListener("pagehide",()=>{if(confirmContact)closeCallConfirm();});
+
   function dialAllowed(){
     try{return isAndroid && localStorage.getItem(DIAL_KEY)==="1";}catch{return false;}
   }
@@ -1104,7 +1191,8 @@ document.getElementById('vhSaveView').onclick=()=>{
           showBlocked(contact);
           return;
         }
-        callPhone(cleanPhone(contact.phone));
+        if(isAndroid) showCallConfirm(contact, card);
+        else callPhone(cleanPhone(contact.phone));
       };
       card.addEventListener("click", activateContact);
       card.addEventListener("keydown", event => {
